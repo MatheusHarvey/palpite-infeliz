@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F5EF">
+<title>Palpite Infeliz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Atkinson+Hyperlegible:wght@400;700&family=Kalam:wght@700&display=swap">
+<script>
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDR1-ErWba086v6k3J7VW5V4Zi0C9Wg5c0",
+  authDomain: "amigos-da-onca-ed09f.firebaseapp.com",
+  databaseURL: "https://amigos-da-onca-ed09f-default-rtdb.firebaseio.com",
+  projectId: "amigos-da-onca-ed09f",
+  storageBucket: "amigos-da-onca-ed09f.firebasestorage.app",
+  messagingSenderId: "589886119513",
+  appId: "1:589886119513:web:d3c91b7e4c10d36be3db48"
+};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+/* Palpite Infeliz — banco de perguntas.
+   Conhecimento: d = pontos (5 fácil, 10 média, 15 difícil); ops = 5 alternativas; c = índice da certa;
+   fato = frase da revelação; b = bandeira desenhada (opcional).
+   Bandeiras: ["h"|"v", cores, pesos?, extra?]  ·  ["nordica", fundo, cruz, cruzInterna?]  ·  ["disco", fundo, disco, x]  ·  ["suica", fundo] */
+window.PERGUNTAS = [
+/* ---------- bandeiras ---------- */
+{d:5, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["disco","#fff","#BC002D",.5], ops:["Coreia do Sul","Japão","China","Vietnã","Bangladesh"], c:1, fato:"A bandeira é do Japão"},
+{d:5, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["v",["#002654","#fff","#ED2939"]], ops:["Holanda","Rússia","França","Itália","Irlanda"], c:2, fato:"A bandeira é da França"},
+{d:5, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["v",["#009246","#fff","#CE2B37"]], ops:["Irlanda","Hungria","México","Itália","Bulgária"], c:3, fato:"A bandeira é da Itália"},
+{d:5, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["h",["#000","#DD0000","#FFCE00"]], ops:["Bélgica","Alemanha","Uganda","Angola","Áustria"], c:1, fato:"A bandeira é da Alemanha"},
+{d:5, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["suica","#DA291C"], ops:["Dinamarca","Áustria","Suíça","Noruega","Inglaterra"], c:2, fato:"A bandeira é da Suíça"},
+{d:10, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["v",["#000","#FDDA24","#EF3340"]], ops:["Alemanha","Bélgica","Romênia","Chade","Andorra"], c:1, fato:"A bandeira é da Bélgica, que usa as cores da Alemanha em pé"},
+{d:10, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["v",["#169B62","#fff","#FF883E"]], ops:["Costa do Marfim","Índia","Irlanda","Itália","Níger"], c:2, fato:"A bandeira é da Irlanda"},
+{d:10, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["h",["#fff","#0039A6","#D52B1E"]], ops:["Sérvia","Eslováquia","Holanda","Rússia","França"], c:3, fato:"A bandeira é da Rússia"},
+{d:10, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["h",["#AE1C28","#fff","#21468B"]], ops:["Holanda","Luxemburgo","Rússia","Croácia","Paraguai"], c:0, fato:"A bandeira é da Holanda"},
+{d:10, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["nordica","#006AA7","#FECC02"], ops:["Finlândia","Dinamarca","Noruega","Suécia","Islândia"], c:3, fato:"A bandeira é da Suécia"},
+{d:10, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["nordica","#C8102E","#fff"], ops:["Suíça","Dinamarca","Noruega","Inglaterra","Malta"], c:1, fato:"A bandeira é da Dinamarca, a mais antiga do mundo ainda em uso"},
+{d:10, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["nordica","#BA0C2F","#fff","#00205B"], ops:["Islândia","Dinamarca","Noruega","Reino Unido","Finlândia"], c:2, fato:"A bandeira é da Noruega"},
+{d:10, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["nordica","#fff","#002F6C"], ops:["Finlândia","Suécia","Grécia","Escócia","Estônia"], c:0, fato:"A bandeira é da Finlândia"},
+{d:10, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["h",["#0057B7","#FFD700"]], ops:["Suécia","Romênia","Ucrânia","Cazaquistão","Colômbia"], c:2, fato:"A bandeira é da Ucrânia"},
+{d:10, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["h",["#fff","#DC143C"]], ops:["Indonésia","Mônaco","Polônia","Singapura","Áustria"], c:2, fato:"A bandeira é da Polônia, que tem o branco em cima; Indonésia e Mônaco usam o vermelho em cima"},
+{d:10, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["h",["#ED2939","#fff","#ED2939"]], ops:["Peru","Letônia","Líbano","Áustria","Canadá"], c:3, fato:"A bandeira é da Áustria"},
+{d:10, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["h",["#FCD116","#003893","#CE1126"],[2,1,1]], ops:["Equador","Venezuela","Colômbia","Bolívia","Romênia"], c:2, fato:"A bandeira é da Colômbia, com a faixa amarela ocupando metade"},
+{d:10, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["disco","#006A4E","#F42A41",.45], ops:["Japão","Bangladesh","Palau","Paquistão","Maldivas"], c:1, fato:"A bandeira é de Bangladesh, com o círculo puxado para o lado do mastro"},
+{d:10, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["h",["#CE2939","#fff","#477050"]], ops:["Bulgária","Itália","Hungria","Irã","Tajiquistão"], c:2, fato:"A bandeira é da Hungria"},
+{d:10, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["v",["#008751","#fff","#008751"]], ops:["Nigéria","Paquistão","Arábia Saudita","Irlanda","Zâmbia"], c:0, fato:"A bandeira é da Nigéria"},
+{d:15, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["v",["#F77F00","#fff","#009E60"]], ops:["Irlanda","Índia","Níger","Costa do Marfim","Itália"], c:3, fato:"A bandeira é da Costa do Marfim, a Irlanda ao contrário"},
+{d:15, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["v",["#14B53A","#FCD116","#CE1126"]], ops:["Guiné","Senegal","Mali","Bolívia","Gana"], c:2, fato:"A bandeira é do Mali; a da Guiné tem as mesmas cores na ordem inversa"},
+{d:15, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["h",["#0072CE","#000","#fff"]], ops:["Letônia","Lituânia","Estônia","Botsuana","Finlândia"], c:2, fato:"A bandeira é da Estônia"},
+{d:15, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["h",["#FDB913","#006A44","#C1272D"]], ops:["Bolívia","Gana","Etiópia","Lituânia","Gabão"], c:3, fato:"A bandeira é da Lituânia"},
+{d:15, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["h",["#009E60","#FCD116","#3A75C4"]], ops:["Gabão","Ruanda","Ucrânia","Brasil","Tanzânia"], c:0, fato:"A bandeira é do Gabão"},
+{d:15, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["nordica","#02529C","#fff","#DC1E35"], ops:["Noruega","Islândia","Ilhas Faroé","Finlândia","Dinamarca"], c:1, fato:"A bandeira é da Islândia, a Noruega com as cores trocadas"},
+{d:15, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["h",["#CE1126","#002868","#CE1126"],[1,2,1],"#fff"], ops:["Tailândia","Laos","Camboja","Costa Rica","Coreia do Norte"], c:1, fato:"A bandeira é do Laos"},
+{d:15, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["disco","#4AADD6","#FFDE00",.45], ops:["Bangladesh","Japão","Palau","Micronésia","Nauru"], c:2, fato:"A bandeira é de Palau, uma lua cheia no Pacífico"},
+{d:15, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["h",["#CE1126","#fff","#000"]], ops:["Egito","Síria","Iraque","Iêmen","Sudão"], c:3, fato:"A bandeira é do Iêmen; Egito, Síria e Iraque usam as mesmas faixas com um símbolo no meio"},
+{d:15, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["h",["#D90012","#0033A0","#F2A800"]], ops:["Armênia","Colômbia","Romênia","Andorra","Geórgia"], c:0, fato:"A bandeira é da Armênia"},
+{d:15, cat:"Bandeiras", q:"De que país é esta bandeira?", b:["h",["#fff","#00966E","#D62612"]], ops:["Hungria","Itália","Bulgária","Irã","Burundi"], c:2, fato:"A bandeira é da Bulgária"},
+
+/* ---------- monumentos e tamanhos ---------- */
+{d:10, cat:"Monumentos", q:"Qual é a altura da Torre Eiffel, contando as antenas do topo?", ops:["180 metros","250 metros","330 metros","420 metros","510 metros"], c:2, fato:"A Torre Eiffel tem cerca de 330 metros, com as antenas"},
+{d:10, cat:"Monumentos", q:"Quanto mede a estátua do Cristo Redentor, sem contar o pedestal?", ops:["18 metros","30 metros","45 metros","60 metros","72 metros"], c:1, fato:"O Cristo Redentor tem 30 metros, mais 8 de pedestal"},
+{d:10, cat:"Monumentos", q:"Qual é a altura do Burj Khalifa, o prédio mais alto do mundo?", ops:["452 metros","541 metros","632 metros","828 metros","1.007 metros"], c:3, fato:"O Burj Khalifa tem 828 metros"},
+{d:10, cat:"Monumentos", q:"Quanto mede a Estátua da Liberdade, da base do pedestal até a ponta da tocha?", ops:["46 metros","70 metros","93 metros","120 metros","150 metros"], c:2, fato:"A Estátua da Liberdade tem 93 metros contando o pedestal; sozinha, são 46"},
+{d:15, cat:"Monumentos", q:"Qual é a altura atual da Grande Pirâmide de Gizé?", ops:["62 metros","95 metros","139 metros","210 metros","300 metros"], c:2, fato:"A Grande Pirâmide tem hoje uns 139 metros; quando nova, tinha 146"},
+{d:10, cat:"Monumentos", q:"Qual é a altitude do topo do Monte Everest?", ops:["5.895 metros","6.962 metros","7.500 metros","8.849 metros","10.200 metros"], c:3, fato:"O Everest tem 8.849 metros de altitude"},
+{d:15, cat:"Monumentos", q:"Qual é a profundidade do ponto mais fundo do oceano, na Fossa das Marianas?", ops:["Cerca de 3 km","Cerca de 6 km","Cerca de 11 km","Cerca de 18 km","Cerca de 25 km"], c:2, fato:"A Fossa das Marianas chega a quase 11 km de profundidade, mais fundo do que o Everest é alto"},
+{d:10, cat:"Monumentos", q:"Quanto mede o diâmetro da Terra?", ops:["Cerca de 3.500 km","Cerca de 6.400 km","Cerca de 12.700 km","Cerca de 20.000 km","Cerca de 40.000 km"], c:2, fato:"A Terra tem cerca de 12.700 km de diâmetro; os 40 mil são a volta inteira"},
+{d:15, cat:"Monumentos", q:"Quantos quilômetros tem o litoral brasileiro, aproximadamente?", ops:["2.000 km","4.500 km","7.400 km","12.000 km","18.000 km"], c:2, fato:"O litoral brasileiro tem cerca de 7.400 km"},
+{d:10, cat:"Monumentos", q:"Qual é a montanha mais alta do Brasil?", ops:["Pico da Bandeira","Pico das Agulhas Negras","Pico da Neblina","Monte Roraima","Pedra da Mina"], c:2, fato:"O ponto mais alto do Brasil é o Pico da Neblina, no Amazonas, com quase 3 mil metros"},
+
+/* ---------- bichos ---------- */
+{d:5, cat:"Bichos", q:"Qual é o maior animal do mundo?", ops:["Elefante-africano","Tubarão-baleia","Baleia-azul","Lula-gigante","Girafa"], c:2, fato:"O maior animal do mundo é a baleia-azul"},
+{d:5, cat:"Bichos", q:"Qual é o animal terrestre mais rápido?", ops:["Leão","Guepardo","Cavalo","Antílope","Avestruz"], c:1, fato:"O animal terrestre mais rápido é o guepardo"},
+{d:5, cat:"Bichos", q:"Quantas patas tem uma aranha?", ops:["6","8","10","12","4"], c:1, fato:"Aranhas têm 8 patas"},
+{d:5, cat:"Bichos", q:"Qual destes mamíferos bota ovo?", ops:["Ornitorrinco","Morcego","Golfinho","Canguru","Tatu"], c:0, fato:"O ornitorrinco é um mamífero que bota ovo"},
+{d:5, cat:"Bichos", q:"Qual é o único mamífero que voa de verdade?", ops:["Esquilo-voador","Morcego","Colugo","Pinguim","Gambá"], c:1, fato:"O morcego é o único mamífero que voa de verdade; o esquilo-voador só plana"},
+{d:10, cat:"Bichos", q:"Quantos corações tem um polvo?", ops:["1","2","3","4","8"], c:2, fato:"O polvo tem três corações"},
+{d:10, cat:"Bichos", q:"Qual é o formato do cocô do vombate?", ops:["Espiral","Cubo","Esfera perfeita","Estrela","Triângulo"], c:1, fato:"O vombate faz cocô em formato de cubo"},
+{d:10, cat:"Bichos", q:"Quanto tempo dura a gestação de uma elefanta?", ops:["9 meses","12 meses","16 meses","22 meses","30 meses"], c:3, fato:"A gestação de uma elefanta dura cerca de 22 meses"},
+{d:10, cat:"Bichos", q:"Qual animal tem sangue azul?", ops:["Polvo","Flamingo","Tubarão","Camaleão","Água-viva"], c:0, fato:"O polvo tem sangue azul"},
+{d:10, cat:"Bichos", q:"Qual é a velocidade máxima de um guepardo, aproximadamente?", ops:["60 km/h","80 km/h","110 km/h","150 km/h","200 km/h"], c:2, fato:"O guepardo chega a cerca de 110 km/h"},
+{d:15, cat:"Bichos", q:"Qual destes animais tem impressões digitais quase idênticas às humanas?", ops:["Chimpanzé","Coala","Panda","Lêmure","Preguiça"], c:1, fato:"O coala tem impressões digitais quase idênticas às humanas"},
+{d:15, cat:"Bichos", q:"Qual destas frutas é, para a botânica, uma baga?", ops:["Morango","Framboesa","Banana","Amora","Cereja"], c:2, fato:"Para a botânica, a banana é uma baga, e o morango não é"},
+
+/* ---------- corpo humano ---------- */
+{d:5, cat:"Corpo humano", q:"Quantos dentes tem um adulto, contando os sisos?", ops:["24","28","30","32","36"], c:3, fato:"Um adulto tem 32 dentes, contando os sisos"},
+{d:5, cat:"Corpo humano", q:"Qual é o maior osso do corpo humano?", ops:["Tíbia","Úmero","Fêmur","Coluna","Bacia"], c:2, fato:"O maior osso do corpo é o fêmur"},
+{d:10, cat:"Corpo humano", q:"Quantos ossos tem o corpo de um adulto?", ops:["106","186","206","256","306"], c:2, fato:"O corpo adulto tem 206 ossos"},
+{d:10, cat:"Corpo humano", q:"Quantos litros de sangue tem um adulto, em média?", ops:["2 litros","5 litros","8 litros","12 litros","15 litros"], c:1, fato:"Um adulto tem cerca de 5 litros de sangue"},
+{d:15, cat:"Corpo humano", q:"Quantas vezes o coração bate por dia, aproximadamente?", ops:["10 mil","50 mil","100 mil","500 mil","1 milhão"], c:2, fato:"O coração bate cerca de 100 mil vezes por dia"},
+{d:15, cat:"Corpo humano", q:"Quanto pesa um coração humano adulto, aproximadamente?", ops:["100 gramas","300 gramas","800 gramas","1,5 quilo","3 quilos"], c:1, fato:"O coração adulto pesa cerca de 300 gramas"},
+
+/* ---------- mundo ---------- */
+{d:5, cat:"Mundo", q:"Qual é o maior oceano do planeta?", ops:["Atlântico","Índico","Pacífico","Ártico","Antártico"], c:2, fato:"O maior oceano é o Pacífico"},
+{d:5, cat:"Mundo", q:"Qual é o maior país do mundo em área?", ops:["China","Canadá","Estados Unidos","Rússia","Brasil"], c:3, fato:"O maior país do mundo é a Rússia"},
+{d:5, cat:"Mundo", q:"Qual é o menor país do mundo?", ops:["Mônaco","Vaticano","San Marino","Liechtenstein","Malta"], c:1, fato:"O menor país do mundo é o Vaticano"},
+{d:5, cat:"Mundo", q:"Em que país fica Machu Picchu?", ops:["Bolívia","Chile","México","Peru","Equador"], c:3, fato:"Machu Picchu fica no Peru"},
+{d:5, cat:"Mundo", q:"Qual é a moeda do Japão?", ops:["Yuan","Won","Iene","Rúpia","Baht"], c:2, fato:"A moeda do Japão é o iene"},
+{d:5, cat:"Mundo", q:"Quantos estados têm os Estados Unidos?", ops:["48","50","51","52","54"], c:1, fato:"Os Estados Unidos têm 50 estados"},
+{d:10, cat:"Mundo", q:"Qual é a capital da Austrália?", ops:["Sydney","Melbourne","Camberra","Perth","Brisbane"], c:2, fato:"A capital da Austrália é Camberra"},
+{d:10, cat:"Mundo", q:"Qual é a capital do Canadá?", ops:["Toronto","Vancouver","Montreal","Ottawa","Quebec"], c:3, fato:"A capital do Canadá é Ottawa"},
+{d:10, cat:"Mundo", q:"Qual é a capital da Turquia?", ops:["Istambul","Ancara","Esmirna","Antália","Bursa"], c:1, fato:"A capital da Turquia é Ancara"},
+{d:10, cat:"Mundo", q:"Quantos países independentes há na América do Sul?", ops:["10","11","12","13","14"], c:2, fato:"A América do Sul tem 12 países independentes"},
+{d:15, cat:"Mundo", q:"Qual é a capital da Suíça?", ops:["Zurique","Genebra","Berna","Basileia","Lausanne"], c:2, fato:"A sede do governo da Suíça é Berna"},
+{d:15, cat:"Mundo", q:"Qual é a capital da Nova Zelândia?", ops:["Auckland","Wellington","Christchurch","Queenstown","Hamilton"], c:1, fato:"A capital da Nova Zelândia é Wellington"},
+{d:15, cat:"Mundo", q:"Qual país tem mais fusos horários, contando seus territórios?", ops:["Rússia","Estados Unidos","China","França","Reino Unido"], c:3, fato:"A França, com seus territórios espalhados, tem mais fusos horários do que qualquer país"},
+{d:15, cat:"Mundo", q:"Qual é o maior deserto do mundo?", ops:["Saara","Gobi","Antártida","Atacama","Kalahari"], c:2, fato:"O maior deserto do mundo é a Antártida; o Saara é o maior deserto quente"},
+
+/* ---------- ciência e espaço ---------- */
+{d:5, cat:"Ciência", q:"Qual planeta é conhecido como planeta vermelho?", ops:["Vênus","Júpiter","Marte","Mercúrio","Saturno"], c:2, fato:"O planeta vermelho é Marte"},
+{d:5, cat:"Ciência", q:"Quantos dias tem um ano bissexto?", ops:["364","365","366","367","360"], c:2, fato:"O ano bissexto tem 366 dias"},
+{d:5, cat:"Ciência", q:"Quantos lados tem um hexágono?", ops:["5","6","7","8","10"], c:1, fato:"O hexágono tem 6 lados"},
+{d:10, cat:"Ciência", q:"Quanto tempo a luz do Sol leva para chegar à Terra?", ops:["8 segundos","Cerca de 8 minutos","1 hora","8 horas","1 dia"], c:1, fato:"A luz do Sol leva cerca de 8 minutos para chegar aqui"},
+{d:10, cat:"Ciência", q:"Em que ano o ser humano pisou na Lua pela primeira vez?", ops:["1961","1965","1969","1972","1977"], c:2, fato:"O ser humano pisou na Lua em 1969"},
+{d:10, cat:"Ciência", q:"De que cor é a caixa-preta de um avião?", ops:["Preta","Laranja","Cinza","Amarela","Vermelha"], c:1, fato:"A caixa-preta é laranja, para ser achada nos destroços"},
+{d:10, cat:"Ciência", q:"Qual planeta tem mais luas conhecidas?", ops:["Júpiter","Saturno","Urano","Netuno","Marte"], c:1, fato:"Saturno é o planeta com mais luas conhecidas"},
+{d:15, cat:"Ciência", q:"Qual é a única letra que não aparece em nenhum símbolo da tabela periódica?", ops:["Q","W","J","X","Z"], c:2, fato:"A letra J não aparece em nenhum símbolo da tabela periódica"},
+{d:15, cat:"Ciência", q:"Quantas teclas tem um piano padrão?", ops:["66","76","88","96","108"], c:2, fato:"O piano padrão tem 88 teclas"},
+{d:15, cat:"Ciência", q:"Qual era o nome do Instagram antes de virar Instagram?", ops:["Snapbox","Burbn","Pixly","Filtr","Codename"], c:1, fato:"O Instagram começou com o nome Burbn"},
+
+/* ---------- Brasil ---------- */
+{d:5, cat:"Brasil", q:"Quantas Copas do Mundo o Brasil ganhou?", ops:["3","4","5","6","7"], c:2, fato:"O Brasil tem 5 Copas do Mundo"},
+{d:5, cat:"Brasil", q:"Quantos estados tem o Brasil, sem contar o Distrito Federal?", ops:["24","25","26","27","28"], c:2, fato:"O Brasil tem 26 estados, mais o Distrito Federal"},
+{d:5, cat:"Brasil", q:"Qual animal aparece na nota de 200 reais?", ops:["Onça-pintada","Lobo-guará","Arara","Garoupa","Tamanduá"], c:1, fato:"A nota de 200 reais tem o lobo-guará"},
+{d:5, cat:"Brasil", q:"Qual destas cidades já foi capital do Brasil?", ops:["Recife","São Paulo","Salvador","Ouro Preto","Belo Horizonte"], c:2, fato:"Salvador foi a primeira capital do Brasil"},
+{d:5, cat:"Brasil", q:"Qual seleção venceu o Brasil por 7 a 1 em 2014?", ops:["Argentina","Holanda","Alemanha","Espanha","França"], c:2, fato:"Foi a Alemanha que fez o 7 a 1"},
+{d:5, cat:"Brasil", q:"Qual país é o maior produtor de café do mundo?", ops:["Colômbia","Vietnã","Etiópia","Brasil","Indonésia"], c:3, fato:"O Brasil é o maior produtor de café do mundo"},
+{d:10, cat:"Brasil", q:"Qual animal aparece na nota de 100 reais?", ops:["Garoupa","Tartaruga","Garça","Mico-leão-dourado","Arara"], c:0, fato:"A nota de 100 reais tem uma garoupa"},
+{d:10, cat:"Brasil", q:"Em que ano Brasília foi inaugurada?", ops:["1950","1955","1960","1964","1970"], c:2, fato:"Brasília foi inaugurada em 1960"},
+{d:10, cat:"Brasil", q:"Em que ano começou o Plano Real?", ops:["1986","1990","1994","1998","2002"], c:2, fato:"O Plano Real começou em 1994"},
+{d:10, cat:"Brasil", q:"Qual é o maior estado brasileiro em área?", ops:["Pará","Mato Grosso","Amazonas","Minas Gerais","Bahia"], c:2, fato:"O maior estado do Brasil é o Amazonas"},
+{d:10, cat:"Brasil", q:"Quem venceu o primeiro Big Brother Brasil, em 2002?", ops:["Dhomini","Kleber Bambam","Rodrigo Cowboy","Cida","Grazi Massafera"], c:1, fato:"O primeiro BBB foi vencido pelo Kleber Bambam"},
+{d:15, cat:"Brasil", q:"Qual é o estado brasileiro com menos habitantes?", ops:["Acre","Amapá","Roraima","Tocantins","Sergipe"], c:2, fato:"Roraima é o estado menos populoso do Brasil"},
+{d:15, cat:"Brasil", q:"Qual cidade do Alto Tietê ficou famosa quando o prefeito propôs uma lei proibindo os moradores de morrer, porque o cemitério estava lotado?", ops:["Salesópolis","Biritiba-Mirim","Guararema","Santa Isabel","Ferraz de Vasconcelos"], c:1, fato:"Foi em Biritiba-Mirim que o prefeito propôs proibir a morte, em 2005"},
+{d:15, cat:"Brasil", q:"Qual animal aparece na nota de 20 reais?", ops:["Onça-pintada","Garça","Mico-leão-dourado","Tartaruga","Lobo-guará"], c:2, fato:"A nota de 20 reais tem o mico-leão-dourado"},
+
+/* ---------- cultura pop e esporte ---------- */
+{d:5, cat:"Cultura pop", q:"Qual é o nome do irmão do Mario, nos jogos da Nintendo?", ops:["Wario","Luigi","Toad","Yoshi","Waluigi"], c:1, fato:"O irmão do Mario é o Luigi"},
+{d:5, cat:"Cultura pop", q:"Quem pintou a Mona Lisa?", ops:["Michelangelo","Rafael","Leonardo da Vinci","Van Gogh","Botticelli"], c:2, fato:"A Mona Lisa é de Leonardo da Vinci"},
+{d:5, cat:"Cultura pop", q:"Quantos jogadores de cada time ficam em campo numa partida de futebol?", ops:["9","10","11","12","13"], c:2, fato:"Cada time joga com 11 em campo"},
+{d:10, cat:"Cultura pop", q:"Quantas temporadas teve a série Friends?", ops:["6","8","10","12","14"], c:2, fato:"Friends teve 10 temporadas"},
+{d:10, cat:"Cultura pop", q:"Quantos Pokémon havia na primeira geração?", ops:["100","120","151","200","251"], c:2, fato:"A primeira geração tinha 151 Pokémon"},
+{d:10, cat:"Cultura pop", q:"Quantas Copas do Mundo a Alemanha ganhou?", ops:["2","3","4","5","6"], c:2, fato:"A Alemanha tem 4 Copas do Mundo"},
+{d:15, cat:"Cultura pop", q:"Com quem Vinicius de Moraes compôs Garota de Ipanema?", ops:["Chico Buarque","Tom Jobim","João Gilberto","Toquinho","Baden Powell"], c:1, fato:"Garota de Ipanema é de Tom Jobim e Vinicius de Moraes"}
+];
+
+/* Acusações que dá para conferir. tipo: erra, acerta, demora, rapido, diferente.
+   r = como a revelação descreve o alvo. */
+window.CONFERIVEIS = [
+  {tipo:"erra", q:"Quem dá os piores palpites?", r:"ruim de palpite"},
+  {tipo:"erra", q:"Quem errou essa?", r:"quem errou"},
+  {tipo:"erra", q:"Quem chutou sem a menor ideia?", r:"chutador"},
+  {tipo:"acerta", q:"Quem acertou essa, com certeza?", r:"gênio da rodada"},
+  {tipo:"acerta", q:"Quem é o nerd da turma nessa?", r:"nerd da rodada"},
+  {tipo:"demora", q:"Quem demorou mais para responder?", r:"lerdo"},
+  {tipo:"rapido", q:"Quem respondeu mais rápido?", r:"apressado"},
+  {tipo:"diferente", q:"Quem respondeu diferente de todo mundo?", r:"do contra"}
+];
+
+/* Acusações de pura opinião. r completa a frase "consideram FULANO ___". */
+window.HUMILHACAO = [
+  {q:"Quem é ruim de cama?", r:"ruim de cama"},
+  {q:"Quem chegaria atrasado no próprio casamento?", r:"capaz de chegar atrasado no próprio casamento"},
+  {q:"Quem venderia a mãe por um Pix de 50?", r:"capaz de vender a mãe por um Pix de 50"},
+  {q:"Quem morreria primeiro num filme de terror?", r:"o primeiro a morrer num filme de terror"},
+  {q:"Quem tem o pior gosto musical?", r:"dono do pior gosto musical"},
+  {q:"Quem manda áudio de 5 minutos?", r:"capaz de mandar áudio de 5 minutos"},
+  {q:"Quem já stalkeou o ex hoje?", r:"suspeito de ter stalkeado o ex hoje"},
+  {q:"Quem cairia num golpe do Pix?", r:"vítima certa do próximo golpe do Pix"},
+  {q:"Quem vai acabar a noite vomitando?", r:"candidato a acabar a noite vomitando"},
+  {q:"Quem tem o pior histórico de pesquisa no Google?", r:"dono do pior histórico do Google"},
+  {q:"Quem viraria coach se ficasse desempregado?", r:"um coach em potencial"},
+  {q:"Quem entraria numa pirâmide financeira?", r:"capaz de entrar numa pirâmide financeira"},
+  {q:"Quem some quando a conta chega?", r:"especialista em sumir quando a conta chega"},
+  {q:"Quem seria expulso do grupo da família primeiro?", r:"o próximo a ser expulso do grupo da família"},
+  {q:"Quem não sobreviveria uma semana sem celular?", r:"incapaz de sobreviver uma semana sem celular"},
+  {q:"Quem mente no currículo?", r:"autor de um currículo cheio de mentiras"},
+  {q:"Quem seria cancelado por um tuíte antigo?", r:"a um tuíte antigo de ser cancelado"},
+  {q:"Quem já fingiu que não viu alguém na rua?", r:"capaz de fingir que não viu você na rua"},
+  {q:"Quem tem a pior desculpa para faltar no trabalho?", r:"dono das piores desculpas para faltar"},
+  {q:"Quem é o mais pão-duro?", r:"o mais pão-duro da turma"},
+  {q:"Quem ainda deve dinheiro para alguém aqui?", r:"devedor de alguém nesta sala"},
+  {q:"Quem choraria vendo comercial de margarina?", r:"capaz de chorar com comercial de margarina"},
+  {q:"Quem entraria num reality show por fama?", r:"pronto para entrar num reality por fama"},
+  {q:"Quem tem o pior signo para namorar?", r:"o pior partido do zodíaco"},
+  {q:"Quem manda mensagem para o ex às 3 da manhã?", r:"capaz de mandar mensagem para o ex às 3 da manhã"},
+  {q:"Quem tem a cueca ou calcinha mais velha?", r:"dono da roupa íntima mais antiga"},
+  {q:"Quem esconde a comida boa quando chega visita?", r:"do tipo que esconde a comida boa da visita"},
+  {q:"Quem seria o pior vizinho?", r:"o pior vizinho possível"},
+  {q:"Quem ronca mais alto?", r:"o maior roncador"},
+  {q:"Quem demora mais no banho?", r:"capaz de gastar a caixa d'água inteira num banho"},
+  {q:"Quem se perderia no próprio bairro?", r:"capaz de se perder no próprio bairro"},
+  {q:"Quem é o mais ciumento?", r:"o mais ciumento"},
+  {q:"Quem já foi bloqueado pela própria mãe?", r:"bloqueável pela própria mãe"},
+  {q:"Quem ia rir no velório?", r:"capaz de rir no velório"},
+  {q:"Quem tem mais conversa apagada no celular?", r:"dono de um celular cheio de conversas apagadas"},
+  {q:"Quem é o mais fofoqueiro?", r:"o maior fofoqueiro"},
+  {q:"Quem nunca devolve o que pega emprestado?", r:"um buraco negro de coisas emprestadas"},
+  {q:"Quem tem o pior beijo?", r:"dono do pior beijo"},
+  {q:"Quem seria preso primeiro?", r:"o primeiro a ser preso"},
+  {q:"Quem venderia o grupo por um cargo na firma?", r:"capaz de trair a turma por uma promoção"},
+  {q:"Quem tem nude no celular agora?", r:"portador de nudes neste exato momento"},
+  {q:"Quem fala que vai pra academia e não vai?", r:"sócio-fantasma da academia"},
+  {q:"Quem dorme de meia?", r:"do tipo que dorme de meia"},
+  {q:"Quem é o mais dramático?", r:"o mais dramático"},
+  {q:"Quem fingiria a própria morte para fugir de dívida?", r:"capaz de fingir a própria morte para fugir de dívida"},
+  {q:"Quem tem o perfil mais cringe no Instagram?", r:"dono do perfil mais cringe"},
+  {q:"Quem acredita em horóscopo, mas diz que não?", r:"crente em horóscopo enrustido"},
+  {q:"Quem é o maior mentiroso da turma?", r:"o maior mentiroso"},
+  {q:"Quem vai ficar mais bêbado hoje?", r:"o mais bêbado da noite"},
+  {q:"Quem pediria o ex de volta bêbado?", r:"capaz de pedir o ex de volta bêbado"},
+  {q:"Quem tem o pior gosto para escolher parceiro?", r:"dono do pior dedo podre"},
+  {q:"Quem iria para a cama por um prato de comida?", r:"comprável com um prato de comida"}
+];
+
+/* Conectores da revelação: {fato} e {veredito}. */
+window.CONECTORES = [
+  "{fato}. É uma pena que seus amigos considerem {veredito}.",
+  "{fato}. E, para ninguém sair daqui sem aprender algo, a turma considera {veredito}.",
+  "{fato}. Fato curioso, quase tão comprovado quanto o de que a turma considera {veredito}.",
+  "{fato}. Já a ciência ainda estuda por que todos consideram {veredito}.",
+  "{fato}. Anote aí, junto com outra informação importante: a turma considera {veredito}.",
+  "{fato}. Igualmente indiscutível: seus amigos consideram {veredito}.",
+  "{fato}. Isso cai na prova. O que também cai na prova é que a turma considera {veredito}.",
+  "{fato}. Ninguém perguntou, mas a turma considera {veredito}.",
+  "{fato}. E, segundo o tribunal desta sala, a turma considera {veredito}."
+];
+
+</script>
+<style>
+/* Layout: uma prova corrigida. A pergunta é o cartão-resposta (bolinhas A–E impressas em verde de formulário),
+   o grafite marca as escolhas, o marca-texto acende a certa e a caneta vermelha do professor escreve o veredito. */
+:root{
+  --papel:#F4F5EF; --papel-2:#E9ECE3; --linha:#C9D3C8;
+  --impresso:#12796B; --impresso-claro:#D6E8E3;
+  --grafite:#232428; --grafite-2:#5B5E63;
+  --caneta:#D6262F; --marca:#FFE45C; --ok:#1F8F4E;
+  --f-titulo:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;
+  --f-texto:"Atkinson Hyperlegible","Segoe UI",Arial,sans-serif;
+  --f-mao:"Kalam","Comic Sans MS","Segoe Print",cursive;
+  color-scheme:light;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html,body{background:var(--papel);color:var(--grafite)}
+body{margin:0;font-family:var(--f-texto);font-size:17px;line-height:1.4;
+  background-image:linear-gradient(var(--papel-2) 1px,transparent 1px);background-size:100% 34px}
+h1,h2,h3,p,ul,ol{margin:0}
+ul,ol{padding:0;list-style:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--impresso);outline-offset:2px}
+[hidden]{display:none!important}
+
+.app{max-width:1360px;margin-inline:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px 40px;display:grid;gap:20px}
+.app.fone{max-width:560px}
+.topo{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 18px;padding-bottom:10px;border-bottom:3px double var(--impresso)}
+.marca{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.logo{font-family:var(--f-titulo);font-weight:900;font-size:clamp(34px,5.4vw,58px);line-height:.88;letter-spacing:.01em;text-transform:uppercase;color:var(--grafite)}
+.logo s{text-decoration:none;color:var(--caneta);position:relative}
+.logo s::after{content:"";position:absolute;left:-4%;right:-4%;top:52%;height:.09em;background:var(--caneta);transform:rotate(-4deg)}
+.sub{font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--impresso)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border:1.5px solid var(--impresso);color:var(--impresso);border-radius:4px;padding:3px 9px;white-space:nowrap;background:var(--papel)}
+.chip.cheio{background:var(--impresso);color:#fff}
+.rotulo{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--impresso)}
+.nota{font-size:15px;color:var(--grafite-2);max-width:66ch}
+.chamada{font-family:var(--f-titulo);font-weight:900;font-size:clamp(32px,4.6vw,58px);line-height:.95;text-transform:uppercase;text-wrap:balance}
+.bloco{display:grid;gap:12px;min-width:0}
+.folha{background:#fff;border:1.5px solid var(--linha);border-radius:6px;padding:clamp(16px,2.4vw,28px);display:grid;gap:16px;min-width:0;box-shadow:0 1px 0 var(--linha),0 10px 24px rgba(35,36,40,.06)}
+
+.btn{background:var(--grafite);color:#fff;border:0;border-radius:6px;font-weight:700;font-size:17px;padding:12px 20px;min-height:50px}
+.btn.verde{background:var(--impresso)}
+.btn.sec{background:transparent;color:var(--grafite);border:1.5px solid var(--grafite)}
+.btn.mini{font-size:14px;padding:6px 12px;min-height:36px}
+.btn.largo{width:100%}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{background:#fff;border:1.5px solid var(--linha);border-radius:999px;padding:7px 14px;font-weight:700;min-height:42px}
+.seg button[aria-pressed="true"]{background:var(--impresso);border-color:var(--impresso);color:#fff}
+input[type=text]{background:#fff;border:1.5px solid var(--grafite-2);border-radius:6px;padding:10px 12px;min-height:50px;width:100%;min-width:0;font-size:18px}
+.linha-form{display:flex;gap:8px;flex-wrap:wrap}
+.linha-form input{flex:1 1 180px}
+
+/* Lobby */
+.lobby{display:grid;gap:20px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media (max-width:860px){.lobby{grid-template-columns:minmax(0,1fr)}}
+.entrada{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+@media (max-width:560px){.entrada{grid-template-columns:minmax(0,1fr)}}
+.qr{background:#fff;padding:10px;border:1.5px solid var(--linha);border-radius:6px;width:max-content}
+.qr img,.qr canvas{display:block;width:190px;height:190px}
+.codigo{font-family:var(--f-titulo);font-weight:900;font-size:clamp(56px,8vw,88px);line-height:.9;letter-spacing:.08em;color:var(--caneta)}
+.endereco{font-size:13px;color:var(--grafite-2);overflow-wrap:anywhere}
+.pessoas{display:flex;flex-wrap:wrap;gap:8px}
+.pessoa{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--linha);border-radius:999px;padding:6px 8px 6px 14px;font-weight:700}
+.pessoa .x{background:transparent;border:0;color:var(--grafite-2);font-size:13px;font-weight:700;padding:2px 6px}
+.pessoa.feito{border-color:var(--grafite);background:var(--grafite);color:#fff}
+.pessoa.feito .x{color:#ccc}
+.ajustes{display:grid;gap:16px}
+
+/* Rodada */
+.jogo{display:grid;gap:20px;grid-template-columns:minmax(0,1fr) 320px;align-items:start}
+@media (max-width:1000px){.jogo{grid-template-columns:minmax(0,1fr)}}
+.cab-q{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+.valor{font-family:var(--f-titulo);font-weight:900;font-size:22px;letter-spacing:.04em;color:#fff;background:var(--caneta);border-radius:4px;padding:2px 10px;text-transform:uppercase}
+.valor.v5{background:var(--impresso)} .valor.v10{background:#C7781A}
+.enunciado{font-weight:700;font-size:clamp(24px,3vw,40px);line-height:1.15;text-wrap:balance}
+.bandeira{display:block;width:min(100%,420px);height:auto;border:1.5px solid var(--linha);border-radius:3px;box-shadow:0 6px 16px rgba(35,36,40,.12)}
+.fone .bandeira{width:min(100%,300px)}
+.ops{display:grid;gap:10px}
+.op{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:#fff;border:1.5px solid var(--impresso-claro);border-radius:6px;padding:10px 14px;text-align:left;min-height:58px;font-weight:700;font-size:clamp(18px,1.9vw,26px);line-height:1.2;position:relative}
+.bola{width:40px;height:40px;border-radius:50%;border:2.5px solid var(--impresso);display:grid;place-items:center;font-family:var(--f-titulo);font-weight:900;font-size:20px;color:var(--impresso);flex-shrink:0;background:#fff}
+.op .quem{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;font-size:13px;font-weight:700;color:var(--grafite-2);max-width:220px}
+.op .quem span{border:1px solid var(--linha);border-radius:999px;padding:1px 8px;background:var(--papel)}
+button.op[aria-pressed="true"] .bola,.op.minha .bola{background:var(--grafite);border-color:var(--grafite);color:#fff}
+button.op[aria-pressed="true"]{border-color:var(--grafite)}
+.op.certa{background:linear-gradient(transparent 12%,var(--marca) 12%,var(--marca) 88%,transparent 88%) #fff;border-color:var(--ok)}
+.op.certa .bola{background:var(--ok);border-color:var(--ok);color:#fff}
+.op.errada{opacity:.5}
+.op.errada.minha::after{content:"";position:absolute;left:10px;right:10px;top:50%;height:3px;background:var(--caneta);transform:rotate(-2deg);border-radius:2px}
+button.op:disabled{cursor:default}
+
+.relogio{display:grid;gap:6px}
+.relogio .num{font-family:var(--f-titulo);font-weight:900;font-size:48px;line-height:.9;font-variant-numeric:tabular-nums}
+.relogio .num.fim{color:var(--caneta)}
+.barra{height:10px;background:var(--papel-2);border-radius:999px;overflow:hidden}
+.barra i{display:block;height:100%;background:var(--impresso);transition:width .25s linear}
+.lado{display:grid;gap:16px}
+.placar{display:grid;gap:2px}
+.placar li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--linha);font-weight:700}
+.placar li span:first-child{overflow-wrap:anywhere}
+.placar .k{font-family:var(--f-titulo);font-weight:900;font-size:24px;color:var(--grafite);font-variant-numeric:tabular-nums;min-width:2.4ch;text-align:right}
+.placar .c{font-family:var(--f-titulo);font-weight:900;font-size:20px;color:var(--impresso);font-variant-numeric:tabular-nums;min-width:2ch;text-align:right}
+.placar .cab{border-top:0;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--grafite-2)}
+.placar .seca{font-size:12px;color:var(--caneta);font-weight:700;display:block}
+.placar li.ok span:first-child::before{content:"✓ ";color:var(--ok)}
+
+.acusa .enunciado{font-family:var(--f-titulo);font-weight:900;text-transform:uppercase;font-size:clamp(34px,4.6vw,64px);line-height:.95;color:var(--caneta)}
+.alvos{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.alvo{background:#fff;border:2px solid var(--linha);border-radius:6px;padding:14px;font-weight:700;font-size:20px;min-height:60px;text-align:left}
+.alvo[aria-pressed="true"]{border-color:var(--caneta);color:var(--caneta);box-shadow:inset 0 0 0 2px var(--caneta)}
+
+.veredito{font-family:var(--f-mao);font-weight:700;color:var(--caneta);font-size:clamp(24px,2.8vw,40px);line-height:1.25;transform:rotate(-1deg);text-wrap:pretty}
+.veredito b{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.carimbo{display:inline-block;font-family:var(--f-titulo);font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--caneta);border:4px solid var(--caneta);padding:4px 14px;transform:rotate(-6deg);font-size:clamp(22px,2.6vw,34px);width:max-content}
+.ganhos{display:flex;flex-wrap:wrap;gap:8px}
+.ganho{display:inline-flex;gap:6px;align-items:baseline;background:#fff;border:1.5px solid var(--linha);border-radius:999px;padding:5px 12px;font-weight:700}
+.ganho b{font-family:var(--f-titulo);font-size:20px}
+.ganho.sim{border-color:var(--ok)} .ganho.sim b{color:var(--ok)}
+.ganho.red{border-color:var(--caneta);background:var(--caneta);color:#fff} .ganho.red b{color:#fff}
+@keyframes rabisco{from{opacity:0;transform:rotate(-1deg) translateY(10px)}to{opacity:1;transform:rotate(-1deg)}}
+@keyframes bate{0%{transform:rotate(-6deg) scale(1.6);opacity:0}100%{transform:rotate(-6deg) scale(1);opacity:1}}
+@media (prefers-reduced-motion:no-preference){.veredito{animation:rabisco .7s ease-out .3s both}.carimbo{animation:bate .35s ease-out both}}
+
+/* Fim */
+.titulos{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.titulo{background:#fff;border:1.5px solid var(--linha);border-radius:6px;padding:18px;display:grid;gap:6px;align-content:start}
+.titulo .t{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--impresso)}
+.titulo .n{font-family:var(--f-titulo);font-weight:900;font-size:clamp(34px,4vw,52px);line-height:.95;text-transform:uppercase;overflow-wrap:anywhere}
+.titulo .d{font-size:15px;color:var(--grafite-2)}
+.titulo.reu .n{color:var(--caneta)}
+.duas{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.aviso{background:#fff;border-left:5px solid var(--caneta);border-radius:4px;padding:12px 14px;font-size:15px}
+.fone .enunciado{font-size:clamp(20px,5.6vw,26px)}
+.fone .op{font-size:18px;min-height:56px}
+.fone .bola{width:34px;height:34px;font-size:17px}
+.grande{font-family:var(--f-titulo);font-weight:900;font-size:clamp(40px,12vw,64px);line-height:.9;text-transform:uppercase}
+.grande.ok{color:var(--ok)} .grande.nao{color:var(--caneta)}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script>
+(function(){
+"use strict";
+const ACUSA_SEG=20, MIN_JOG=3, SECA_RED=3;
+
+/* ---------------- utilidades ---------------- */
+const $=s=>document.querySelector(s);
+const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sorte=n=>Math.floor(Math.random()*n);
+const embaralha=a=>{for(let i=a.length-1;i>0;i--){const j=sorte(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+const novoId=()=>Math.random().toString(36).slice(2,10);
+const lista=n=>n.length<2?n.join(""):n.slice(0,-1).join(", ")+" e "+n[n.length-1];
+const pl=(n,um,v)=>n+" "+(n===1?um:v);
+const guardar=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+const abrir=k=>{try{return JSON.parse(localStorage.getItem(k)||"null");}catch(e){return null;}};
+const clone=v=>v==null?null:JSON.parse(JSON.stringify(v));
+const LETRAS="ABCDE";
+function novoCodigo(){const L="BCDFGHJKLMNPQRSTVWXZ";let c="";for(let i=0;i<4;i++)c+=L[sorte(L.length)];return c;}
+
+/* ---------------- bandeiras ---------------- */
+function bandeira(b){
+  if(!b) return "";
+  const W=300,H=200; let s="";
+  const t=b[0];
+  if(t==="h"||t==="v"){
+    const cores=b[1], pesos=b[2]||cores.map(()=>1), tot=pesos.reduce((a,x)=>a+x,0); let pos=0;
+    cores.forEach((c,i)=>{const tam=(t==="h"?H:W)*pesos[i]/tot;
+      s+=t==="h"?'<rect x="0" y="'+pos+'" width="'+W+'" height="'+(tam+.5)+'" fill="'+c+'"/>':'<rect x="'+pos+'" y="0" width="'+(tam+.5)+'" height="'+H+'" fill="'+c+'"/>'; pos+=tam;});
+    if(b[3]) s+='<circle cx="150" cy="100" r="40" fill="'+b[3]+'"/>';
+  }else if(t==="nordica"){
+    s='<rect width="'+W+'" height="'+H+'" fill="'+b[1]+'"/>';
+    const cx=110,lg=b[3]?44:32;
+    s+='<rect x="'+(cx-lg/2)+'" y="0" width="'+lg+'" height="'+H+'" fill="'+b[2]+'"/><rect x="0" y="'+(100-lg/2)+'" width="'+W+'" height="'+lg+'" fill="'+b[2]+'"/>';
+    if(b[3]){const li=22;s+='<rect x="'+(cx-li/2)+'" y="0" width="'+li+'" height="'+H+'" fill="'+b[3]+'"/><rect x="0" y="'+(100-li/2)+'" width="'+W+'" height="'+li+'" fill="'+b[3]+'"/>';}
+  }else if(t==="disco"){
+    s='<rect width="'+W+'" height="'+H+'" fill="'+b[1]+'"/><circle cx="'+(W*b[3])+'" cy="100" r="60" fill="'+b[2]+'"/>';
+  }else if(t==="suica"){
+    s='<rect width="'+W+'" height="'+H+'" fill="'+b[1]+'"/><rect x="132" y="45" width="36" height="110" fill="#fff"/><rect x="95" y="82" width="110" height="36" fill="#fff"/>';
+  }
+  return '<svg class="bandeira" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Bandeira misteriosa">'+s+'</svg>';
+}
+
+/* ---------------- rede ---------------- */
+const CFG=window.FIREBASE_CONFIG||{};
+const temFirebase=!!(CFG.databaseURL&&window.firebase&&firebase.database);
+function redeFirebase(){
+  firebase.initializeApp(CFG); const db=firebase.database();
+  const r={tipo:"firebase",conectado:false,
+    ouvir(p,cb){const ref=db.ref(p),f=s=>cb(s.val());ref.on("value",f);return()=>ref.off("value",f);},
+    set(p,v){return db.ref(p).set(v);},update(p,o){return db.ref(p).update(o);},remove(p){return db.ref(p).remove();}};
+  db.ref(".info/connected").on("value",s=>{r.conectado=!!s.val();});
+  return r;
+}
+function redeLocal(){
+  const KEY="palpite-rede-local",ouv=[];let bc=null;try{bc=new BroadcastChannel("palpite");}catch(e){}
+  const ler=()=>{try{return JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){return {};}};
+  const pegar=(db,p)=>p.split("/").reduce((o,k)=>o&&o[k]!==undefined?o[k]:null,db);
+  const por=(db,p,v)=>{const ks=p.split("/");let o=db;for(let i=0;i<ks.length-1;i++){if(typeof o[ks[i]]!=="object"||o[ks[i]]===null)o[ks[i]]={};o=o[ks[i]];}if(v===null)delete o[ks[ks.length-1]];else o[ks[ks.length-1]]=clone(v);};
+  const avisar=()=>{const db=ler();ouv.slice().forEach(l=>l.cb(clone(pegar(db,l.p))));};
+  const gravar=db=>{try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}avisar();if(bc)bc.postMessage(1);};
+  if(bc)bc.onmessage=avisar; window.addEventListener("storage",e=>{if(e.key===KEY)avisar();});
+  return {tipo:"local",conectado:true,
+    ouvir(p,cb){const l={p,cb};ouv.push(l);setTimeout(()=>cb(clone(pegar(ler(),p))),0);return()=>{const i=ouv.indexOf(l);if(i>=0)ouv.splice(i,1);};},
+    set(p,v){const db=ler();por(db,p,v);gravar(db);},update(p,o){const db=ler();for(const k in o)por(db,p+"/"+k,o[k]);gravar(db);},remove(p){const db=ler();por(db,p,null);gravar(db);}};
+}
+let rede; try{rede=temFirebase?redeFirebase():redeLocal();}catch(e){rede=redeLocal();}
+
+const params=new URLSearchParams(location.search);
+const SALA_FONE=(params.get("sala")||"").toUpperCase().replace(/[^A-Z]/g,"").slice(0,4);
+const EH_FONE=SALA_FONE.length===4;
+const base=s=>"salas/pi-"+s;
+const marcaHTML='<div class="marca"><h1 class="logo">Palpite <s>Infeliz</s></h1><span class="sub">Prova oral da turma</span></div>';
+
+/* =====================================================================
+   TV: guarda as perguntas, conta o tempo, corrige e acusa.
+   ===================================================================== */
+const CHAVE="palpite-host-v1";
+let h=null, remoto={}, desligar=null, relogio=null;
+
+function hostNovo(){
+  return {fase:"config",sala:novoCodigo(),rodadas:12,tempo:35,bebida:false,
+    usadasQ:[],usadasA:[],pk:{},pc:{},seca:{},acusado:{},nomes:{},ordem:[],r:null,historico:[],plano:[]};
+}
+const salvar=()=>guardar(CHAVE,h);
+function jogadores(){
+  const j=remoto.jogadores||{};
+  return Object.keys(j).map(id=>({id,nome:j[id].nome||"Sem nome",entrou:j[id].entrou||0})).sort((a,b)=>a.entrou-b.entrou);
+}
+const nomeDe=id=>{const p=jogadores().find(x=>x.id===id);return p?p.nome:(h.nomes[id]||"Alguém");};
+const urlFone=()=>location.origin+location.pathname+"?sala="+h.sala;
+
+function ligarSala(){
+  if(desligar) desligar();
+  remoto={};
+  desligar=rede.ouvir(base(h.sala),v=>{remoto=v||{};processar();desenhar();});
+  publicar();
+}
+
+/* plano de dificuldade: fáceis, depois médias, difíceis no fim (5/4/3 em 12) */
+function planejar(n){
+  const f=Math.round(n*5/12), m=Math.round(n*4/12), d=Math.max(0,n-f-m);
+  return Array(f).fill(5).concat(Array(m).fill(10),Array(d).fill(15));
+}
+const numerica=ops=>ops.every(o=>/^(\d|Cerca)/.test(o));
+function sortearPergunta(d){
+  const P=window.PERGUNTAS;
+  let livres=P.map((p,i)=>i).filter(i=>P[i].d===d&&h.usadasQ.indexOf(i)<0);
+  if(!livres.length){ h.usadasQ=h.usadasQ.filter(i=>P[i].d!==d); livres=P.map((p,i)=>i).filter(i=>P[i].d===d); }
+  const i=livres[sorte(livres.length)]; h.usadasQ.push(i);
+  const p=P[i]; let ordem=[0,1,2,3,4]; if(!numerica(p.ops)) embaralha(ordem);
+  return {i,d:p.d,cat:p.cat,q:p.q,b:p.b||null,ops:ordem.map(k=>p.ops[k]),c:ordem.indexOf(p.c),fato:p.fato};
+}
+function sortearAcusacao(){
+  const conf=Math.random()<.4;
+  const L=conf?window.CONFERIVEIS:window.HUMILHACAO, pref=conf?"c":"h";
+  let livres=L.map((x,i)=>i).filter(i=>h.usadasA.indexOf(pref+i)<0);
+  if(!livres.length){ h.usadasA=h.usadasA.filter(k=>k[0]!==pref); livres=L.map((x,i)=>i); }
+  const i=livres[sorte(livres.length)]; h.usadasA.push(pref+i);
+  const a=L[i]; return {conf,tipo:a.tipo||"opiniao",q:a.q,r:a.r};
+}
+
+function comecar(){
+  ["respostas","votos","cmd"].forEach(k=>rede.remove(base(h.sala)+"/"+k));
+  const js=jogadores(); if(js.length<MIN_JOG) return;
+  h.pk={}; h.pc={}; h.seca={}; h.acusado={}; h.historico=[]; h.r=null;
+  js.forEach(p=>{h.nomes[p.id]=p.nome;h.pk[p.id]=0;h.pc[p.id]=0;h.seca[p.id]=0;h.acusado[p.id]=0;});
+  h.plano=planejar(h.rodadas); h.fase="jogo"; novaRodada();
+}
+function novaRodada(){
+  const n=(h.r?h.r.n:0)+1;
+  const js=jogadores(); js.forEach(p=>{h.nomes[p.id]=p.nome; ["pk","pc","seca","acusado"].forEach(k=>{if(h[k][p.id]==null)h[k][p.id]=0;});});
+  h.r={n,etapa:"pergunta",p:sortearPergunta(h.plano[n-1]||15),a:sortearAcusacao(),
+    jogam:js.map(p=>p.id),resp:{},tempos:{},votos:{},inicio:Date.now(),fimEm:Date.now()+h.tempo*1000,rev:null};
+  salvar(); publicar(); desenhar(); armarRelogio();
+}
+function armarRelogio(){
+  clearInterval(relogio);
+  relogio=setInterval(()=>{
+    if(!h.r||h.fase!=="jogo"){clearInterval(relogio);return;}
+    const r=h.r;
+    if((r.etapa==="pergunta"||r.etapa==="acusacao")&&Date.now()>=r.fimEm){ r.etapa==="pergunta"?irAcusacao():revelar(); return; }
+    atualizarRelogio();
+  },250);
+}
+function atualizarRelogio(){
+  const r=h.r, el=$("#relogio"); if(!r||!el) return;
+  const tot=(r.etapa==="pergunta"?h.tempo:ACUSA_SEG)*1000, rest=Math.max(0,r.fimEm-Date.now());
+  const n=el.querySelector(".num"), b=el.querySelector(".barra i");
+  if(n){n.textContent=Math.ceil(rest/1000);n.classList.toggle("fim",rest<6000);}
+  if(b) b.style.width=(100*rest/tot)+"%";
+}
+function processar(){
+  if(!h||h.fase!=="jogo"||!h.r) return;
+  const r=h.r, n=r.n;
+  (remoto.cmd?Object.keys(remoto.cmd):[]).forEach(k=>{ const c=remoto.cmd[k]; rede.remove(base(h.sala)+"/cmd/"+k);
+    if(c&&c.c==="proxima"&&r.etapa==="revela"&&c.n===n) avancar(); });
+  if(h.r!==r) return;
+  if(r.etapa==="pergunta"){
+    const R=(remoto.respostas&&remoto.respostas[n])||{}; let mudou=false;
+    Object.keys(R).forEach(pid=>{ if(r.jogam.indexOf(pid)>=0&&r.resp[pid]==null){ r.resp[pid]=+R[pid].op; r.tempos[pid]=Date.now()-r.inicio; mudou=true; } });
+    if(mudou){ salvar(); if(r.jogam.every(id=>r.resp[id]!=null)) irAcusacao(); else publicar(); }
+  }else if(r.etapa==="acusacao"){
+    const V=(remoto.votos&&remoto.votos[n])||{}; let mudou=false;
+    Object.keys(V).forEach(pid=>{ if(r.jogam.indexOf(pid)>=0&&r.votos[pid]==null&&r.jogam.indexOf(V[pid])>=0){ r.votos[pid]=V[pid]; mudou=true; } });
+    if(mudou){ salvar(); if(r.jogam.every(id=>r.votos[id]!=null)) revelar(); else publicar(); }
+  }
+}
+function irAcusacao(){
+  const r=h.r; if(r.etapa!=="pergunta") return;
+  r.etapa="acusacao"; r.fimEm=Date.now()+ACUSA_SEG*1000;
+  salvar(); publicar(); desenhar();
+}
+/* quem fez de verdade aquilo que a acusação conferível pergunta */
+function culpados(r){
+  const ids=r.jogam, certo=id=>r.resp[id]===r.p.c, respondeu=id=>r.resp[id]!=null;
+  switch(r.a.tipo){
+    case "erra": return ids.filter(id=>!certo(id));
+    case "acerta": return ids.filter(certo);
+    case "demora": { const sem=ids.filter(id=>!respondeu(id)); if(sem.length) return sem;
+      const max=Math.max(...ids.map(id=>r.tempos[id])); return ids.filter(id=>r.tempos[id]===max); }
+    case "rapido": { const com=ids.filter(respondeu); if(!com.length) return [];
+      const min=Math.min(...com.map(id=>r.tempos[id])); return com.filter(id=>r.tempos[id]===min); }
+    case "diferente": { const cont={}; ids.filter(respondeu).forEach(id=>cont[r.resp[id]]=(cont[r.resp[id]]||0)+1);
+      const maior=Math.max(0,...Object.values(cont)); if(maior<2) return [];
+      return ids.filter(id=>!respondeu(id)||cont[r.resp[id]]===1); }
+  }
+  return [];
+}
+function revelar(){
+  const r=h.r; if(r.etapa!=="acusacao") return;
+  const p=r.p, res={};
+  r.jogam.forEach(id=>{
+    const ok=r.resp[id]===p.c; let pts=0, red=false;
+    if(ok){ pts=p.d; if(p.d===15&&(h.seca[id]||0)>=SECA_RED){pts=p.d*2;red=true;} h.seca[id]=0; }
+    else h.seca[id]=(h.seca[id]||0)+1;
+    h.pk[id]=(h.pk[id]||0)+pts; res[id]={ok,pts,red,c:0};
+  });
+  /* contagem das acusações */
+  const cont={}; Object.keys(r.votos).forEach(v=>{const t=r.votos[v];cont[t]=(cont[t]||0)+1;h.acusado[t]=(h.acusado[t]||0)+1;});
+  const max=Math.max(0,...Object.values(cont)), acus=Object.keys(cont).filter(id=>cont[id]===max&&max>0);
+  const votantes=Object.keys(r.votos).length, unan=acus.length===1&&votantes>1&&max===votantes;
+  let cul=null;
+  if(r.a.conf){ cul=culpados(r); Object.keys(r.votos).forEach(v=>{ if(cul.indexOf(r.votos[v])>=0){ h.pc[v]=(h.pc[v]||0)+1; res[v].c=1; } }); }
+  else Object.keys(r.votos).forEach(v=>{ h.pc[v]=(h.pc[v]||0)+1; res[v].c=1; });
+  r.rev={res,acus,cont,unan,cul,texto:frase(r,acus,unan,cul)};
+  r.etapa="revela";
+  h.historico.push({fato:p.fato,texto:r.rev.texto});
+  salvar(); publicar(); desenhar();
+}
+function frase(r,acus,unan,cul){
+  const fato=esc(r.p.fato), nm=ids=>lista(ids.map(id=>"<b>"+esc(nomeDe(id))+"</b>")), a=r.a;
+  if(!acus.length) return fato+". Ninguém teve coragem de acusar ninguém. Covardes.";
+  if(!a.conf){
+    if(acus.length>1) return fato+". A turma não chegou a um acordo sobre quem é "+esc(a.r)+": "+nm(acus)+" empataram.";
+    if(unan) return fato+". E, por unanimidade, todos aqui consideram "+nm(acus)+" "+esc(a.r)+".";
+    const C=window.CONECTORES, t=C[sorte(C.length)];
+    return t.replace("{fato}",fato).replace("{veredito}",nm(acus)+" "+esc(a.r));
+  }
+  const acertos=acus.filter(id=>cul.indexOf(id)>=0);
+  if(!cul.length){
+    if(a.tipo==="erra") return fato+". Vocês desconfiaram de "+nm(acus)+" à toa: todo mundo acertou.";
+    if(a.tipo==="acerta") return fato+". Vocês apostaram em "+nm(acus)+", mas ninguém acertou. Nenhum gênio na sala.";
+    return fato+". A turma apontou "+nm(acus)+", mas ninguém se encaixou nessa.";
+  }
+  if(acertos.length===acus.length) return fato+". A turma apontou "+nm(acus)+" como "+esc(a.r)+(unan?", por unanimidade,":"")+" e acertou em cheio.";
+  const injus=acus.filter(id=>acertos.indexOf(id)<0);
+  if(acertos.length) return fato+". A turma acertou em parte: o palpite em "+nm(acertos)+" estava certo, mas "+nm(injus)+(injus.length>1?" levaram":" levou")+" a culpa à toa.";
+  return fato+". A turma apostou em "+nm(acus)+", mas "+esc(a.r)+" mesmo "+(cul.length>1?"foram ":"foi ")+nm(cul)+".";
+}
+function avancar(){
+  const r=h.r; if(!r||r.etapa!=="revela") return;
+  if(r.n>=h.rodadas){ h.fase="fim"; clearInterval(relogio); salvar(); publicar(); desenhar(); return; }
+  ["respostas","votos"].forEach(k=>rede.remove(base(h.sala)+"/"+k+"/"+r.n));
+  novaRodada();
+}
+
+function placarLista(){
+  return jogadores().map(p=>({id:p.id,nome:p.nome,k:h.pk[p.id]||0,c:h.pc[p.id]||0,seca:h.seca[p.id]||0,ac:h.acusado[p.id]||0}))
+    .sort((a,b)=>b.k-a.k||b.c-a.c);
+}
+function publicar(){
+  const est={fase:h.fase,rodadas:h.rodadas,tempo:h.tempo,atualizado:Date.now()};
+  const r=h.r;
+  if(r&&h.fase==="jogo"){
+    const p=r.p;
+    est.n=r.n; est.etapa=r.etapa; est.fimEm=r.fimEm; est.jogam=r.jogam;
+    est.p={d:p.d,cat:p.cat,q:p.q,b:p.b,ops:p.ops};
+    est.feitos=r.etapa==="pergunta"?Object.keys(r.resp):Object.keys(r.votos);
+    if(r.etapa!=="pergunta") est.a={q:r.a.q};
+    if(r.etapa==="revela"){ est.c=p.c; est.res=r.rev.res; est.texto=r.rev.texto; est.resp=r.resp; }
+  }
+  if(h.fase!=="config") est.placar=placarLista();
+  if(h.fase==="fim") est.titulos=titulos();
+  const nomes={}; jogadores().forEach(p=>nomes[p.id]=p.nome); est.nomes=nomes;
+  rede.update(base(h.sala),{estado:est});
+}
+function titulos(){
+  const L=placarLista(); if(!L.length) return null;
+  const melhor=k=>{const m=Math.max(...L.map(x=>x[k]));return {ids:L.filter(x=>x[k]===m).map(x=>x.id),v:m};};
+  return {cerebro:melhor("k"),fofoca:melhor("c"),reu:melhor("ac")};
+}
+
+/* ---------------- telas da TV ---------------- */
+function telaConfig(){
+  const js=jogadores(), pode=js.length>=MIN_JOG;
+  return '<section class="lobby">'+
+    '<div class="folha"><p class="rotulo">Entrem pelo celular</p><div class="entrada"><div class="qr" id="qr"></div>'+
+    '<div class="bloco"><span class="codigo">'+esc(h.sala)+'</span><p class="endereco">'+esc(urlFone())+'</p>'+
+    '<p class="nota">'+(rede.tipo==="local"?'Modo de teste: sem Firebase, só funciona com abas neste mesmo navegador.':'Leia o QR Code ou abra o endereço e digite o código.')+'</p></div></div>'+
+    '<p class="rotulo">Na sala ('+js.length+')</p>'+
+    (js.length?'<div class="pessoas">'+js.map(p=>'<span class="pessoa">'+esc(p.nome)+'<button class="x" data-a="expulsar" data-id="'+esc(p.id)+'" aria-label="Tirar '+esc(p.nome)+'">✕</button></span>').join("")+'</div>':'<p class="nota">Ninguém ainda. Precisa de pelo menos '+MIN_JOG+' pessoas.</p>')+'</div>'+
+    '<div class="folha ajustes">'+
+    '<div class="bloco"><p class="rotulo">Rodadas</p><div class="seg">'+[8,12,16,20].map(v=>'<button data-a="rodadas" data-v="'+v+'" aria-pressed="'+(h.rodadas===v)+'">'+v+'</button>').join("")+'</div></div>'+
+    '<div class="bloco"><p class="rotulo">Tempo para responder</p><div class="seg">'+[20,35,50].map(v=>'<button data-a="tempo" data-v="'+v+'" aria-pressed="'+(h.tempo===v)+'">'+v+' s</button>').join("")+'</div></div>'+
+    '<div class="bloco"><p class="rotulo">Como pontua</p><ul class="nota" style="display:grid;gap:6px">'+
+    '<li><b>Conhecimento:</b> perguntas de 5, 10 e 15 pontos, ficando mais difíceis no fim.</li>'+
+    '<li><b>Redenção:</b> quem está há '+SECA_RED+' rodadas sem acertar e acerta uma de 15 leva 30.</li>'+
+    '<li><b>Conhece a turma:</b> 1 ponto por acusação certeira. Nas de pura humilhação, todo mundo que vota leva 1.</li></ul></div>'+
+    '<button class="btn verde largo" data-a="comecar"'+(pode?'':' disabled')+'>'+(pode?'Começar a prova':'Esperando '+(MIN_JOG-js.length)+' pessoa'+(MIN_JOG-js.length>1?'s':''))+'</button>'+
+    '</div></section>';
+}
+function opsTV(r,fim){
+  const p=r.p;
+  return '<ol class="ops">'+p.ops.map((o,i)=>{
+    let cls="op", quem="";
+    if(fim){ cls+=i===p.c?" certa":" errada"; const q=r.jogam.filter(id=>r.resp[id]===i); if(q.length) quem='<span class="quem">'+q.map(id=>'<span>'+esc(nomeDe(id))+'</span>').join("")+'</span>'; }
+    return '<li class="'+cls+'"><span class="bola">'+LETRAS[i]+'</span><span>'+esc(o)+'</span>'+quem+'</li>';}).join("")+'</ol>';
+}
+function placarHTML(destaque){
+  const L=placarLista();
+  return '<div class="folha"><p class="rotulo">Boletim</p><ul class="placar"><li class="cab"><span>Aluno</span><span>Saber</span><span>Turma</span></li>'+
+    L.map(x=>'<li'+(destaque&&destaque(x.id)?' class="ok"':'')+'><span>'+esc(x.nome)+(x.seca>=SECA_RED?'<span class="seca">'+x.seca+' rodadas no deserto</span>':'')+'</span><span class="k">'+x.k+'</span><span class="c">'+x.c+'</span></li>').join("")+'</ul></div>';
+}
+function relogioHTML(tot){
+  const r=h.r, rest=Math.max(0,r.fimEm-Date.now());
+  return '<div class="relogio folha" id="relogio"><p class="rotulo">Tempo</p><span class="num">'+Math.ceil(rest/1000)+'</span><div class="barra"><i style="width:'+(100*rest/tot)+'%"></i></div>'+
+    '<button class="btn mini sec" data-a="pular">Encerrar o tempo</button></div>';
+}
+function telaJogo(){
+  const r=h.r, p=r.p;
+  const cab='<div class="cab-q"><div class="chips"><span class="chip cheio">Questão '+r.n+' de '+h.rodadas+'</span><span class="chip">'+esc(p.cat)+'</span></div><span class="valor v'+p.d+'">'+p.d+' pontos</span></div>';
+  let principal, lado;
+  if(r.etapa==="pergunta"){
+    principal='<section class="folha">'+cab+'<h2 class="enunciado">'+esc(p.q)+'</h2>'+bandeira(p.b)+opsTV(r,false)+'</section>';
+    lado=relogioHTML(h.tempo*1000)+placarHTML(id=>r.resp[id]!=null);
+  }else if(r.etapa==="acusacao"){
+    principal='<section class="folha acusa"><div class="cab-q"><div class="chips"><span class="chip cheio">Antes do gabarito</span><span class="chip">'+(r.a.conf?'Vale ponto se acertar':'Pura humilhação · 1 ponto por votar')+'</span></div></div>'+
+      '<h2 class="enunciado">'+esc(r.a.q)+'</h2><p class="nota">Votem pelo celular. Pode votar em si mesmo.</p>'+
+      '<div class="pessoas">'+r.jogam.map(id=>'<span class="pessoa'+(r.votos[id]!=null?' feito':'')+'">'+esc(nomeDe(id))+(r.votos[id]!=null?' ✓':'')+'</span>').join("")+'</div></section>';
+    lado=relogioHTML(ACUSA_SEG*1000)+placarHTML(id=>r.votos[id]!=null);
+  }else{
+    const v=r.rev;
+    const ganhos='<div class="ganhos">'+r.jogam.map(id=>{const x=v.res[id];return '<span class="ganho'+(x.red?' red':x.ok?' sim':'')+'">'+esc(nomeDe(id))+' <b>+'+x.pts+'</b>'+(x.red?' redenção!':'')+(x.c?' · turma +1':'')+'</span>';}).join("")+'</div>';
+    principal='<section class="folha">'+cab+'<h2 class="enunciado">'+esc(p.q)+'</h2>'+bandeira(p.b)+opsTV(r,true)+ganhos+'</section>'+
+      '<section class="folha"><p class="rotulo">'+esc(r.a.q)+'</p>'+(v.unan?'<span class="carimbo">Por unanimidade</span>':'')+'<p class="veredito">'+v.texto+'</p>'+
+      (Object.keys(v.cont).length?'<p class="nota">Votos: '+Object.keys(v.cont).sort((a,b)=>v.cont[b]-v.cont[a]).map(id=>esc(nomeDe(id))+' '+v.cont[id]).join(" · ")+'</p>':'')+
+      '<div class="acoes"><button class="btn verde" data-a="proxima">'+(r.n>=h.rodadas?'Ver o boletim final':'Próxima questão')+'</button><button class="btn sec" data-a="encerrar">Encerrar a prova</button></div></section>';
+    lado=placarHTML(id=>v.res[id]&&v.res[id].ok);
+  }
+  return '<div class="jogo"><div class="bloco">'+principal+'</div><aside class="lado">'+lado+'</aside></div>';
+}
+function telaFim(){
+  const t=titulos(), L=placarLista(), nm=ids=>lista(ids.map(id=>nomeDe(id)));
+  return '<section class="bloco"><p class="rotulo">Fim da prova</p><h2 class="chamada">Boletim final</h2></section>'+
+    (t?'<div class="titulos">'+
+      '<div class="titulo"><span class="t">Cérebro da noite</span><span class="n">'+esc(nm(t.cerebro.ids))+'</span><span class="d">'+pl(t.cerebro.v,"ponto","pontos")+' de conhecimento</span></div>'+
+      '<div class="titulo"><span class="t">Fofoqueiro oficial</span><span class="n">'+esc(nm(t.fofoca.ids))+'</span><span class="d">'+pl(t.fofoca.v,"ponto","pontos")+' de conhece a turma</span></div>'+
+      '<div class="titulo reu"><span class="t">Réu da noite</span><span class="n">'+esc(nm(t.reu.ids))+'</span><span class="d">'+pl(t.reu.v,"acusação","acusações")+' recebidas</span></div></div>':'')+
+    '<div class="duas">'+placarHTML()+
+    '<div class="folha"><p class="rotulo">Vereditos da noite</p><ul class="placar">'+h.historico.map(x=>'<li style="grid-template-columns:1fr"><span class="nota" style="color:var(--grafite)">'+x.texto+'</span></li>').join("")+'</ul></div></div>'+
+    '<div class="acoes"><button class="btn verde" data-a="revanche">Nova prova com a mesma turma</button><button class="btn sec" data-a="voltar-config">Voltar aos ajustes</button></div>';
+}
+function desenhar(){
+  if(EH_FONE){desenharFone();return;}
+  const app=$("#app");
+  let corpo;
+  if(h.fase==="config") corpo=telaConfig();
+  else if(h.fase==="fim") corpo=telaFim();
+  else corpo=telaJogo();
+  app.className="app";
+  app.innerHTML='<header class="topo">'+marcaHTML+'<div class="chips">'+(h.fase!=="config"?'<span class="chip">Sala '+esc(h.sala)+'</span>':'')+'</div></header>'+corpo;
+  const qr=$("#qr"); if(qr&&window.QRCode){try{new QRCode(qr,{text:urlFone(),width:190,height:190,correctLevel:QRCode.CorrectLevel.M});}catch(e){}} else if(qr) qr.innerHTML='<b style="font-size:28px">'+esc(h.sala)+'</b>';
+}
+function agirTV(a,d){
+  switch(a){
+    case "rodadas": h.rodadas=+d.v; break;
+    case "tempo": h.tempo=+d.v; break;
+    case "expulsar": rede.remove(base(h.sala)+"/jogadores/"+d.id); return;
+    case "comecar": comecar(); return;
+    case "revanche": comecar(); return;
+    case "pular": if(h.r&&h.r.etapa==="pergunta") irAcusacao(); else if(h.r&&h.r.etapa==="acusacao") revelar(); return;
+    case "proxima": avancar(); return;
+    case "encerrar": h.fase="fim"; clearInterval(relogio); break;
+    case "voltar-config": h.fase="config"; h.r=null; break;
+    default: return;
+  }
+  salvar(); publicar(); desenhar();
+}
+
+/* =====================================================================
+   CELULAR
+   ===================================================================== */
+const CHAVE_FONE="palpite-fone-"+SALA_FONE;
+let eu=abrir(CHAVE_FONE)||{id:null,nome:""}, sala=null, tique=null;
+const enviar=(c,v)=>rede.set(base(SALA_FONE)+"/"+c,v);
+function desenharFone(){
+  const app=$("#app"); app.className="app fone";
+  const foco=document.activeElement&&document.activeElement.id==="meu-nome", val=foco?document.activeElement.value:null;
+  const s=sala, est=s&&s.estado;
+  let corpo;
+  if(s===null) corpo='<p class="nota">Procurando a sala '+esc(SALA_FONE)+'…</p>';
+  else if(!est) corpo='<section class="bloco"><h2 class="chamada">Sala '+esc(SALA_FONE)+' não encontrada</h2><p class="nota">Confira o código na TV ou leia o QR Code de novo.</p></section>';
+  else if(!eu.id||!(s.jogadores&&s.jogadores[eu.id])) corpo='<section class="folha"><p class="rotulo">Sala '+esc(SALA_FONE)+'</p><h2 class="chamada">'+(eu.id?'Você saiu da sala. Volta?':'Nome na prova')+'</h2><form class="linha-form" id="form-entrar"><input type="text" id="meu-nome" maxlength="18" value="'+esc(eu.nome)+'" placeholder="Seu nome" aria-label="Seu nome" autocomplete="off" required><button class="btn verde" type="submit">Entrar</button></form></section>';
+  else if(est.fase==="config") corpo='<section class="folha"><p class="rotulo">Você está na sala</p><h2 class="chamada">'+esc(eu.nome)+'</h2><p class="nota">Aguarde a TV começar a prova. Celular na mão, dignidade no bolso.</p></section>';
+  else if(est.fase==="fim") corpo=foneFim(est);
+  else corpo=foneJogo(est,s);
+  app.innerHTML='<header class="topo">'+marcaHTML.replace('<span class="sub">Prova oral da turma</span>','')+(est&&est.n&&est.fase==="jogo"?'<span class="chip cheio">'+est.n+'/'+est.rodadas+'</span>':'')+'</header>'+corpo;
+  if(foco){const el=$("#meu-nome");if(el){el.focus();el.value=val;}}
+  clearInterval(tique);
+  if(est&&est.fase==="jogo"&&(est.etapa==="pergunta"||est.etapa==="acusacao")) tique=setInterval(()=>{const t=$("#tempo-fone");if(t)t.textContent=Math.max(0,Math.ceil((est.fimEm-Date.now())/1000))+" s";},500);
+}
+function foneJogo(est,s){
+  const n=est.n, p=est.p, minhaR=s.respostas&&s.respostas[n]&&s.respostas[n][eu.id], meuV=s.votos&&s.votos[n]&&s.votos[n][eu.id];
+  const joga=(est.jogam||[]).indexOf(eu.id)>=0;
+  const tempo='<span class="chip" id="tempo-fone">'+Math.max(0,Math.ceil((est.fimEm-Date.now())/1000))+' s</span>';
+  if(!joga&&est.etapa!=="revela") return '<section class="folha"><p class="rotulo">Você chegou no meio</p><p class="nota">Entra na próxima questão.</p></section>';
+  if(est.etapa==="pergunta"){
+    const marcada=minhaR?+minhaR.op:null;
+    return '<section class="folha"><div class="cab-q"><span class="chip">'+esc(p.cat)+'</span><span class="valor v'+p.d+'">'+p.d+' pts</span>'+tempo+'</div>'+
+      '<h2 class="enunciado">'+esc(p.q)+'</h2>'+bandeira(p.b)+
+      '<div class="ops">'+p.ops.map((o,i)=>'<button class="op" data-a="responder" data-i="'+i+'" aria-pressed="'+(marcada===i)+'"'+(marcada!=null?' disabled':'')+'><span class="bola">'+LETRAS[i]+'</span><span>'+esc(o)+'</span><span></span></button>').join("")+'</div>'+
+      (marcada!=null?'<p class="nota">Marcou a <b>'+LETRAS[marcada]+'</b>. Sem borracha: agora é esperar.</p>':'')+'</section>';
+  }
+  if(est.etapa==="acusacao"){
+    const nomes=est.nomes||{};
+    return '<section class="folha acusa"><div class="cab-q"><span class="chip">Antes do gabarito</span>'+tempo+'</div><h2 class="enunciado">'+esc(est.a.q)+'</h2>'+
+      '<div class="alvos">'+(est.jogam||[]).map(id=>'<button class="alvo" data-a="votar" data-id="'+esc(id)+'" aria-pressed="'+(meuV===id)+'"'+(meuV?' disabled':'')+'>'+esc(nomes[id]||"Alguém")+(id===eu.id?' (eu)':'')+'</button>').join("")+'</div>'+
+      (meuV?'<p class="nota">Acusação registrada.</p>':'<p class="nota">Pode votar em si mesmo.</p>')+'</section>';
+  }
+  const x=est.res&&est.res[eu.id], minha=est.resp&&est.resp[eu.id];
+  return '<section class="folha">'+(x?'<p class="grande '+(x.ok?'ok':'nao')+'">'+(x.red?'Redenção! +'+x.pts:x.ok?'Acertou! +'+x.pts:'Errou')+'</p>':'')+
+    '<p class="nota">Resposta certa: <b>'+LETRAS[est.c]+') '+esc(p.ops[est.c])+'</b>'+(minha!=null&&minha!==est.c?' · você marcou '+LETRAS[minha]:'')+'</p>'+
+    (x&&x.c?'<p class="nota">Conhece a turma: <b>+1</b></p>':'')+
+    '<p class="veredito" style="font-size:22px">'+est.texto+'</p>'+
+    '<button class="btn verde largo" data-a="proxima" data-n="'+n+'">'+(n>=est.rodadas?'Ver o boletim final':'Próxima questão')+'</button></section>'+foneplacar(est);
+}
+function foneplacar(est){
+  return '<section class="folha"><p class="rotulo">Boletim</p><ul class="placar"><li class="cab"><span>Aluno</span><span>Saber</span><span>Turma</span></li>'+
+    (est.placar||[]).map(x=>'<li><span>'+esc(x.nome)+(x.id===eu.id?' (você)':'')+'</span><span class="k">'+x.k+'</span><span class="c">'+x.c+'</span></li>').join("")+'</ul></section>';
+}
+function foneFim(est){
+  const t=est.titulos, n=est.nomes||{}, nm=ids=>lista((ids||[]).map(id=>n[id]||"Alguém"));
+  return '<section class="bloco"><h2 class="chamada">Boletim final</h2></section>'+
+    (t?'<div class="titulos"><div class="titulo"><span class="t">Cérebro da noite</span><span class="n">'+esc(nm(t.cerebro.ids))+'</span></div>'+
+      '<div class="titulo"><span class="t">Fofoqueiro oficial</span><span class="n">'+esc(nm(t.fofoca.ids))+'</span></div>'+
+      '<div class="titulo reu"><span class="t">Réu da noite</span><span class="n">'+esc(nm(t.reu.ids))+'</span></div></div>':'')+foneplacar(est);
+}
+function foneClique(b){
+  const a=b.dataset.a, est=sala&&sala.estado; if(!est) return;
+  const n=est.n;
+  if(a==="responder") enviar("respostas/"+n+"/"+eu.id,{op:+b.dataset.i});
+  else if(a==="votar") enviar("votos/"+n+"/"+eu.id,b.dataset.id);
+  else if(a==="proxima"){ enviar("cmd/"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),{c:"proxima",n:+b.dataset.n,por:eu.id}); b.disabled=true; }
+}
+
+/* ---------------- eventos ---------------- */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]"); if(!b||b.disabled) return;
+  if(EH_FONE) foneClique(b); else agirTV(b.dataset.a,b.dataset);
+});
+document.addEventListener("submit",e=>{
+  e.preventDefault();
+  if(e.target.id==="form-entrar"){ const nm=$("#meu-nome").value.trim().slice(0,18); if(!nm) return;
+    eu={id:eu.id||novoId(),nome:nm}; guardar(CHAVE_FONE,eu); rede.set(base(SALA_FONE)+"/jogadores/"+eu.id,{nome:nm,entrou:Date.now()}); }
+});
+let trava=null;
+function manterTela(){ if(trava||!navigator.wakeLock) return; navigator.wakeLock.request("screen").then(w=>{trava=w;w.addEventListener("release",()=>{trava=null;});}).catch(()=>{}); }
+document.addEventListener("click",manterTela);
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") manterTela(); });
+
+/* ---------------- início ---------------- */
+if(EH_FONE){
+  desenharFone();
+  rede.ouvir(base(SALA_FONE),v=>{sala=v||{};desenharFone();});
+}else{
+  h=abrir(CHAVE)||hostNovo();
+  const b0=hostNovo(); for(const k in b0) if(h[k]===undefined) h[k]=b0[k];
+  ligarSala(); desenhar();
+  if(h.fase==="jogo"&&h.r) armarRelogio();
+}
+})();
+</script>
+</body>
+</html>

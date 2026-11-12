@@ -15,8 +15,8 @@ Um quiz de conhecimentos gerais para jogar com a turma, com uma pegadinha: antes
 ## Os dois placares
 
 **Saber (conhecimento)**
-- As perguntas valem **5, 10 ou 15 pontos** e ficam mais difíceis ao longo da partida.
-- **Redenção:** quem está há 3 rodadas seguidas sem acertar e acerta uma de 15 leva **30**.
+- As perguntas valem **5, 10, 15 ou 20 pontos** e ficam mais difíceis ao longo da partida. Em 12 rodadas, são 2 fáceis, 4 médias, 3 difíceis e 3 muito difíceis.
+- **Redenção:** quem está há 3 rodadas seguidas sem acertar e acerta uma de 15 ou 20 ganha **50% a mais**: 23 ou 30 pontos.
 
 **Turma (conhece a galera)**
 - **Acusações que dá para conferir** ("quem errou essa?", "quem demorou mais?", "quem respondeu diferente de todo mundo?"): ganha 1 ponto quem votou em alguém que realmente fez aquilo.
@@ -26,10 +26,11 @@ No fim, saem três títulos: **Cérebro da noite**, **Fofoqueiro oficial** e **R
 
 ## Destaques
 
-- **104 perguntas** em 8 categorias: bandeiras, monumentos, bichos, corpo humano, mundo, ciência, Brasil e cultura pop.
-- **60 acusações**, sendo 8 que dá para conferir e 52 de pura humilhação.
+- **166 perguntas** em 9 categorias: bandeiras, monumentos, bichos, corpo humano, mundo, ciência, história, Brasil e cultura pop. São 38 fáceis, 60 médias, 48 difíceis e 20 muito difíceis.
+- **60 acusações** normais, sendo 8 que dá para conferir e 52 de pura humilhação.
+- **Modo No Mercy:** liga mais 38 acusações bem mais pesadas, misturadas às normais.
 - **Bandeiras desenhadas no próprio jogo**, sem depender de emoji. Funcionam em qualquer TV ou notebook.
-- **8, 12, 16 ou 20 rodadas** por partida.
+- **8, 12, 16, 20 ou 30 rodadas** por partida.
 
 ## Requisitos
 

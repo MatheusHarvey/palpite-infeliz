@@ -9,8 +9,9 @@ Um quiz de conhecimentos gerais para jogar com a turma, com uma pegadinha: antes
 ## Como funciona
 
 1. **A pergunta aparece na TV** com 5 alternativas, de A a E. Cada um marca a sua no celular. São 35 segundos para responder, ajustáveis para 20 ou 50.
-2. **Antes do gabarito, vem a acusação.** Uma pergunta com o nome dos jogadores como opções, por exemplo: "Quem dá os piores palpites?" ou "Quem chegaria atrasado no próprio casamento?". Pode votar em si mesmo.
+2. **Antes do gabarito, vem a acusação.** Uma pergunta com o nome dos jogadores como opções, por exemplo: "Quem chegaria atrasado no próprio casamento?" ou "Quem guarda prints de conversas da turma para usar depois?". Pode votar em si mesmo.
 3. **A TV corrige a prova:** marca a alternativa certa, mostra quem marcou o quê e escreve o veredito da turma em caneta vermelha.
+4. **Ninguém é atropelado na leitura:** a próxima questão só vem quando 2/3 dos jogadores tocam em "Pronto, já li" no celular, ou quando alguém avança pela TV.
 
 ## Os dois placares
 
@@ -19,16 +20,15 @@ Um quiz de conhecimentos gerais para jogar com a turma, com uma pegadinha: antes
 - **Redenção:** quem está há 3 rodadas seguidas sem acertar e acerta uma de 15 ou 20 ganha **50% a mais**: 23 ou 30 pontos.
 
 **Turma (conhece a galera)**
-- **Acusações que dá para conferir** ("quem errou essa?", "quem demorou mais?", "quem respondeu diferente de todo mundo?"): ganha 1 ponto quem votou em alguém que realmente fez aquilo.
-- **Acusações de pura humilhação** ("ruim de cama", "venderia a mãe por um Pix de 50"): todo mundo que vota leva 1 ponto.
+- Ganha **1 ponto** quem votou em quem a turma condenou, ou seja, quem acertou o que a maioria pensa. Em caso de empate, vale votar em qualquer um dos empatados.
 
 No fim, saem três títulos: **Cérebro da noite**, **Fofoqueiro oficial** e **Réu da noite**, para quem foi mais acusado.
 
 ## Destaques
 
 - **166 perguntas** em 9 categorias: bandeiras, monumentos, bichos, corpo humano, mundo, ciência, história, Brasil e cultura pop. São 38 fáceis, 60 médias, 48 difíceis e 20 muito difíceis.
-- **60 acusações** normais, sendo 8 que dá para conferir e 52 de pura humilhação.
-- **Modo No Mercy:** liga mais 38 acusações bem mais pesadas, misturadas às normais.
+- **92 acusações** normais, de pura opinião: amigos de merda, manias e controvérsias.
+- **Modo No Mercy:** liga mais 98 acusações bem mais pesadas (traição, segredos, dinheiro e a própria turma), misturadas às normais.
 - **Bandeiras desenhadas no próprio jogo**, sem depender de emoji. Funcionam em qualquer TV ou notebook.
 - **8, 12, 16, 20 ou 30 rodadas** por partida.
 
